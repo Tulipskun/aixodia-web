@@ -5,8 +5,8 @@
 //! drawn, the way the design has them — they simply have nothing to do when pressed.
 
 import {
-  Boxes, Ellipsis, Eye, MessagesSquare, MonitorSmartphone, MousePointerClick,
-  Smartphone, Sparkles, SquareTerminal,
+  Boxes, Ellipsis, Eye, MonitorSmartphone, MousePointerClick,
+  Smartphone, SquareTerminal,
 } from 'lucide-react'
 import type { Action, Listing, Machine, NavItem } from './Console'
 
@@ -17,11 +17,10 @@ export const NAV: NavItem[] = [
   { id: 'droidime', label: 'Droidime', icon: Smartphone },
 ]
 
-/** What a server card offers, in the design's order. `AI` is the conversation with the
- *  machine, which exists; `Screen` and `More` are drawn and not wired yet. */
+/** What a server card offers, in the design's order. `More` is drawn and not
+ *  wired yet. */
 export const ENGINE_ACTIONS: Action[] = [
   { id: 'terminal', label: 'Terminal', icon: SquareTerminal },
-  { id: 'ai', label: 'AI', icon: Sparkles },
   { id: 'screen', label: 'Screen', icon: MonitorSmartphone },
   { id: 'more', label: 'More', icon: Ellipsis },
 ]
@@ -54,5 +53,3 @@ export function droidimeListing(machines: Machine[]): Listing {
   }
 }
 
-/** The chat is the same verb as the design's `AI`. */
-export const CHAT_ACTION = { id: 'ai', label: MessagesSquare.length ? 'AI' : 'AI' } as const

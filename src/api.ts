@@ -5,10 +5,7 @@ import type {
   DevicesResponse,
   EngineAuthMode,
   EngineNode,
-  EngineRun,
-  EngineSession,
   EngineStatus,
-  EngineTurn,
   EnginesDiscoveryResponse,
   Health,
   Session,
@@ -40,8 +37,6 @@ const CUSTOM_ENGINES_KEY = 'aixodia.custom-engines.v1'
 // Path constants derived through enginePath() so legacy mappings stay unit-tested.
 const P = {
   health: enginePath('/api/health'),                 // /healthz
-  sessions: enginePath('/api/engine/api/sessions'),  // /api/sessions
-  runs: enginePath('/api/engine/api/runs'),          // /api/runs
 }
 
 interface HealthzResponse {
@@ -166,16 +161,6 @@ export function resolveTargetEngine(engineId?: string): EngineNode {
     return selectActiveEngine(catalogCache, engineId)
   }
   return getActiveEngine()
-}
-
-export function setActiveEngineId(id: string): EngineNode {
-  const chosen = selectActiveEngine(catalogCache, id)
-  if (chosen.id !== activeEngineId) {
-    activeEngineId = chosen.id
-    saveActiveId(activeEngineId)
-    notifyEngineListeners()
-  }
-  return chosen
 }
 
 export function setEngineBearerToken(engineId: string, token: string): void {
@@ -649,28 +634,6 @@ export async function getAllEngineStatuses(): Promise<Record<string, EngineStatu
   )
   return Object.fromEntries(entries)
 }
-
-// ---------------------------------------------------------------- engine sessions & runs
-export const getEngineSessions = (engineId?: string) =>
-  request<{ sessions: EngineSession[] }>(P.sessions, {}, engineId)
-
-export const createEngineSession = (title = 'New chat', engineId?: string) =>
-  post<EngineSession>(P.sessions, { title }, engineId)
-
-export const getEngineTurns = (id: string, engineId?: string) =>
-  request<{ turns: EngineTurn[] }>(`${P.sessions}/${encodeURIComponent(id)}/turns?limit=100`, {}, engineId)
-
-export const deleteEngineSession = (id: string, engineId?: string) =>
-  request<{ deleted: boolean }>(`${P.sessions}/${encodeURIComponent(id)}`, { method: 'DELETE' }, engineId)
-
-export const startEngineRun = (sessionId: string, message: string, engineId?: string) =>
-  post<{ run: EngineRun }>(P.runs, { session_id: sessionId, message }, engineId)
-
-export const getEngineEvents = (runId: string, after: number, engineId?: string) =>
-  requestText(`${P.runs}/${encodeURIComponent(runId)}/events?after=${after}&poll=1`, engineId)
-
-export const cancelEngineRun = (runId: string, engineId?: string) =>
-  post<{ run: EngineRun }>(`${P.runs}/${encodeURIComponent(runId)}/cancel`, {}, engineId)
 
 // ---------------------------------------------------------------- devices
 async function deviceCall<T>(
