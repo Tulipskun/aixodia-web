@@ -59,38 +59,6 @@ export interface EngineStatus {
   metrics: EngineMetrics | null
 }
 
-export interface EngineSession {
-  id: string
-  title: string
-  provider: string
-  model: string
-  updated_at: number
-}
-
-export interface EngineTurn {
-  id: number
-  seq: number
-  role: string
-  text: string
-  created_at: number
-  block?: string
-  model?: string
-  agent?: string
-}
-
-export interface EngineRun {
-  id: string
-  session_id: string
-  status: string
-  last_seq: number
-}
-
-export interface EngineEvent {
-  seq: number
-  kind: string
-  data: Record<string, unknown>
-}
-
 export interface DeviceStatus {
   online: boolean
   latencyMs: number | null
