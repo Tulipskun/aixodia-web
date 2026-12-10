@@ -1,6 +1,6 @@
 /**
- * The two things the console asks of its own origin: who is signed in, and which
- * engines exist.
+ * The two things the console asks of its own origin: who is signed in, and the
+ * configured engine entry.
  *
  * Everything else the console needs — shells, displays, health — is asked of the
  * engine itself at the address this function hands out. That is a deliberate move,
@@ -20,54 +20,14 @@ const DEFAULT_ENGINE_ENTRY = {
   url: 'https://engine.aixodia.dpdns.org',
 }
 
-const DEFAULT_REGISTRY_URL = 'https://engine.aixodia.dpdns.org/api/engines'
-
-function sanitizeId(raw, fallback) {
-  const clean = String(raw || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return clean || fallback
-}
-
 /**
- * Which engines exist, asked of the engine gateway (`GET /api/engines`, read from
- * the `engines` table in D1). A registry that cannot answer is not a reason to stop
- * working: the default engine still answers on its own hostname.
+ * The one engine this origin is configured with. Engines are discovered by
+ * clients from their GitHub rendezvous announcement instead; this function
+ * no longer asks any registry which engines exist.
  */
-async function loadEngineRegistry(env = {}) {
-  const registryUrl = String(env.ENGINE_REGISTRY_URL || DEFAULT_REGISTRY_URL).trim()
-  try {
-    const response = await fetch(registryUrl, {
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(4000),
-    })
-    if (response.ok) {
-      const body = await response.json()
-      const engines = (Array.isArray(body?.engines) ? body.engines : [])
-        .map((entry, index) => {
-          if (!entry || typeof entry !== 'object') return null
-          const url = String(entry.url || '').trim().replace(/\/+$/, '')
-          if (!/^https?:\/\//i.test(url)) return null
-          return {
-            id: sanitizeId(entry.id || entry.name, `engine-${index + 1}`),
-            name: String(entry.name || entry.id || url).trim(),
-            url,
-            subtitle: typeof entry.subtitle === 'string' ? entry.subtitle : undefined,
-            tag: typeof entry.tag === 'string' ? entry.tag : undefined,
-          }
-        })
-        .filter(Boolean)
-      if (engines.length > 0) return engines
-    }
-  } catch {
-    /* the registry is down or slow; the default engine is still an engine */
-  }
-
+function configuredEngines(env = {}) {
   const singleUrl = String(env.ENGINE_URL || DEFAULT_ENGINE_ENTRY.url).trim().replace(/\/+$/, '')
-  /* No name of its own: the address is the name, which is what the registry would have
-     said as well. */
+  /* No name of its own: the address is the name. */
   return [{ ...DEFAULT_ENGINE_ENTRY, name: new URL(singleUrl).host, url: singleUrl }]
 }
 
@@ -76,7 +36,7 @@ export async function onRequest({ request, env = {} }) {
   const subpath = url.pathname.replace(/^\/engine/, '') || '/'
 
   if (request.method === 'GET' && subpath === '/engines') {
-    const engines = await loadEngineRegistry(env)
+    const engines = configuredEngines(env)
     // The engine's own address, not a path on this origin: the client that reads
     // this is going to open a socket, and only the engine can answer one.
     const publicList = engines.map((entry, index) => ({
